@@ -230,7 +230,7 @@ ev_consumption = st.sidebar.number_input(
     step=0.5
 )
 ev_charge_work_pct = st.sidebar.slider(
-    "EV krovimas NE NAMUOSE (%)",
+    "EV krovimo dalis viešose stotelėse (%)",
     min_value=0,
     max_value=100,
     value=100,
