@@ -33,7 +33,7 @@ saved_settings = load_settings()
 st.set_page_config(page_title="Saulės elektrinės planų skaičiuoklė", layout="wide")
 
 st.title("☀️ Saulės elektrinės mokėjimo planų skaičiuoklė")
-st.markdown("### Realūs mėnesiniai duomenys + kaupiklis + EV krovimo namuose / darbe palyginimas")
+st.markdown("### Realūs mėnesiniai duomenys + kaupiklis + EV krovimo namuose / viešose stotelėse palyginimas")
 
 st.caption(
     "Skaičiavimas remiasi realiais mėnesiniais inverterio / ESO duomenimis. "
@@ -230,15 +230,15 @@ ev_consumption = st.sidebar.number_input(
     step=0.5
 )
 ev_charge_work_pct = st.sidebar.slider(
-    "EV krovimo dalis DARBE (%)",
+    "EV krovimas NE NAMUOSE (%)",
     min_value=0,
     max_value=100,
     value=100,
     step=5,
-    help="0% = viskas kraunama namuose, 100% = viskas kraunama darbe."
+    help="0% = viskas kraunama namuose, 100% = viskas kraunama viešose stotelėse."
 )
 ev_price_work = st.sidebar.number_input(
-    "EV krovimo kaina darbe (€/kWh)",
+    "EV krovimo kaina viešose stotelėse (€/kWh)",
     min_value=0.0,
     value=0.13,
     step=0.01,
@@ -880,12 +880,12 @@ with col2:
     )
 with col3:
     st.metric(
-        "EV kraunama darbe",
+        "EV kraunama viešose stotelėse",
         f"{ev_work_kwh:.0f} kWh",
         delta=f"{ev_work_share * 100:.0f}% viso EV poreikio"
     )
 with col4:
-    st.metric("EV krovimo darbe kaina", f"{ev_work_cost:.2f} €/metus")
+    st.metric("EV krovimo viešose stotelėse kaina", f"{ev_work_cost:.2f} €/metus")
 
 st.caption(
     "Prielaida: EV krovimas namuose paskirstomas tolygiai per metus ir didina namų importo poreikį."
@@ -930,7 +930,7 @@ with col4:
 # PLANŲ PALYGINIMAS SU KAUPIKLIU
 # ============================================================
 st.markdown("---")
-st.header("💰 Planų palyginimas su kaupikliu (įskaitant EV krovimą darbe)")
+st.header("💰 Planų palyginimas su kaupikliu (įskaitant EV krovimą viešose stotelėse)")
 
 best_total = min(total_plan1_with_battery, total_plan2_with_battery, total_plan3_with_battery)
 eps = 1e-9
@@ -954,7 +954,7 @@ for col, label, total, plan_key, extra_caption in [
             delta_color="off" if is_best else "inverse"
         )
         st.caption(f"Namo plano kaina: {plans_with_battery[f'{plan_key}_cost']:.2f} €")
-        st.caption(f"EV krovimas darbe: {ev_work_cost:.2f} €")
+        st.caption(f"EV krovimas viešose stotelėse: {ev_work_cost:.2f} €")
         st.caption(f"Metų galo kompensacija: {plans_with_battery[f'{plan_key}_comp']:.2f} €")
         st.caption(extra_caption)
 
@@ -1045,12 +1045,12 @@ fig3.add_trace(go.Bar(
     marker_color=colors_dark
 ))
 fig3.add_trace(go.Bar(
-    name="Bendra kaina + EV darbe", x=plan_labels,
+    name="Bendra kaina + EV viešose stotelėse", x=plan_labels,
     y=[total_plan1_with_battery, total_plan2_with_battery, total_plan3_with_battery],
     marker_color=colors_light
 ))
 fig3.update_layout(
-    title="Metinė kaina (su kaupikliu, įskaitant EV darbe)",
+    title="Metinė kaina (su kaupikliu, įskaitant EV viešose stotelėse)",
     barmode="group", yaxis_title="€", height=460
 )
 st.plotly_chart(fig3, use_container_width=True)
@@ -1080,7 +1080,7 @@ st.plotly_chart(fig4, use_container_width=True)
 # JAUTRUMO ANALIZĖ
 # ============================================================
 st.markdown("---")
-st.header("🔄 Jautrumo analizė: kiek EV krauti darbe?")
+st.header("🔄 Jautrumo analizė: kiek EV krauti viešose stotelėse?")
 
 sensitivity_rows = []
 for wp in range(0, 101, 10):
@@ -1104,7 +1104,7 @@ for wp in range(0, 101, 10):
         plan2_monthly_fee, plan3_eso_keeps_pct, compensation_tariff, pv_allowed
     )
     sensitivity_rows.append({
-        "EV darbe (%)": wp,
+        "EV viešose stotelėse (%)": wp,
         "Planas 1 (€)": round(tmp_plans["plan1_cost"] + tmp_work_cost, 2),
         "Planas 2 (€)": round(tmp_plans["plan2_cost"] + tmp_work_cost, 2),
         "Planas 3 (€)": round(tmp_plans["plan3_cost"] + tmp_work_cost, 2),
@@ -1120,19 +1120,19 @@ for col_name, color in [
 ]:
     fig5.add_trace(go.Scatter(
         name=col_name.replace(" (€)", ""),
-        x=df_sens["EV darbe (%)"],
+        x=df_sens["EV viešose stotelėse (%)"],
         y=df_sens[col_name],
         mode="lines+markers",
         line=dict(color=color, width=3)
     ))
 fig5.update_layout(
-    title="Bendra metinė kaina priklausomai nuo EV krovimo darbe dalies",
-    xaxis_title="EV krovimo darbe dalis (%)",
+    title="Bendra metinė kaina priklausomai nuo EV krovimo viešose stotelėse dalies",
+    xaxis_title="EV krovimo viešose stotelėse dalis (%)",
     yaxis_title="Bendra kaina (€/metus)",
     height=460
 )
 st.plotly_chart(fig5, use_container_width=True)
-st.dataframe(df_sens.set_index("EV darbe (%)"), use_container_width=True)
+st.dataframe(df_sens.set_index("EV viešose stotelėse (%)"), use_container_width=True)
 
 # ============================================================
 # DETALIOS LENTELĖS
@@ -1190,7 +1190,7 @@ st.success(f"""
 
 Į šią sumą įeina:
 - Namų elektros plano kaina (su kaupikliu)
-- EV krovimas darbe: {ev_work_cost:.2f} € ({ev_charge_work_pct:.0f}% EV poreikio darbe)
+- EV krovimas viešose stotelėse: {ev_work_cost:.2f} € ({ev_charge_work_pct:.0f}% EV poreikio viešose stotelėse)
 
 **Planų palyginimas:**
 | Planas | Kaina €/metus |
