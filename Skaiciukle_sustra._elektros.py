@@ -6,34 +6,13 @@ import pandas as pd
 import plotly.graph_objects as go
 
 
-# Paskutinės naudotojo reikšmės saugomos šalia programos.
-SETTINGS_FILE = Path(__file__).with_name("skaiciuokles_nustatymai.json")
-
-
-def load_settings() -> dict:
-    try:
-        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return {}
-
-
-def save_settings(settings: dict) -> None:
-    try:
-        SETTINGS_FILE.write_text(
-            json.dumps(settings, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-    except OSError:
-        # Skaičiuoklė turi veikti ir aplinkoje, kur aplankas tik skaitomas.
-        pass
-
-
-saved_settings = load_settings()
 
 st.set_page_config(page_title="Saulės elektrinės planų skaičiuoklė", layout="wide")
 
 st.title("☀️ Saulės elektrinės mokėjimo planų skaičiuoklė")
 st.markdown("### Realūs mėnesiniai duomenys + kaupiklis + EV krovimo namuose / viešose stotelėse palyginimas")
+
+st.info("Tai skaičiuoklė orientaciniams palyginimams, o ne oficiali konsultacija. Duomenys saugomi tik jūsų naršyklės sesijoje ir dingsta ją uždarius.")
 
 st.caption(
     "Skaičiavimas remiasi realiais mėnesiniais inverterio / ESO duomenimis. "
@@ -166,14 +145,14 @@ else:
     declared_direct = st.sidebar.number_input(
         "Momentinis metinis vartojimas / vietoje suvartota (kWh)",
         min_value=0.0,
-        value=float(saved_settings.get("declared_direct", 5875.0)),
+        value=5875.0,
         step=1.0,
         help="Suma iš inverterio duomenų: Pagamino - Atiduota. Naudojama patikrai."
     )
     declared_total_need = st.sidebar.number_input(
         "Metinis elektros poreikis (kWh)",
         min_value=0.0,
-        value=float(saved_settings.get("declared_total_need", 12837.0)),
+        value=12837.0,
         step=1.0,
         help="Bendras namų vartojimas: momentiškai + importuota. Naudojama patikrai."
     )
@@ -261,14 +240,14 @@ st.sidebar.subheader("💰 Tarifai")
 buy_price = st.sidebar.number_input(
     "Perkamos elektros kaina (€/kWh)",
     min_value=0.0,
-    value=float(saved_settings.get("buy_price", 0.2347)),
+    value=0.2347,
     step=0.01,
     format="%.4f"
 )
 plan1_return_fee = st.sidebar.number_input(
     "Planas 1: kaina už atgautą kWh (€/kWh)",
     min_value=0.0,
-    value=float(saved_settings.get("plan1_return_fee", 0.0726)),
+    value=0.0726,
     step=0.001,
     format="%.4f",
     help="Mokestis už kiekvieno atsiimto kWh perdavimą. Pvz. ESO paslaugos mokestis."
@@ -276,7 +255,7 @@ plan1_return_fee = st.sidebar.number_input(
 plan2_monthly_fee = st.sidebar.number_input(
     "Planas 2: mokestis už kW per mėn. (€/kW/mėn.)",
     min_value=0.0,
-    value=float(saved_settings.get("plan2_monthly_fee", 5.0336)),
+    value=5.0336,
     step=0.1,
     format="%.4f",
     help=f"Fiksuotas mėnesinis mokestis už leistinos galios kW. Metinis: {5.0336 * 10.0 * 12:.2f} € (10 kW pvz.)"
@@ -285,30 +264,19 @@ plan3_eso_keeps_pct = st.sidebar.number_input(
     "Planas 3: ESO pasilieka (%)",
     min_value=0.0,
     max_value=100.0,
-    value=float(saved_settings.get("plan3_eso_keeps_pct", 37.0)),
+    value=37.0,
     step=1.0,
     help="Procentas eksportuotos energijos, kurią ESO pasilieka kaip mokestį. Likusi dalis grąžinama į banką."
 )
 compensation_tariff = st.sidebar.number_input(
     "Metų pabaigos kompensacijos tarifas (€/kWh)",
     min_value=0.0,
-    value=float(saved_settings.get("compensation_tariff", 0.01)),
+    value=0.01,
     step=0.005,
     format="%.4f",
     help="Tarif, kuriuo apmokamas metų pabaigoje likęs nepanaudotas banko likutis."
 )
 
-# Išsaugome paskutines įvestas reikšmes, kad jos išliktų programą paleidus iš naujo.
-save_settings({
-    **saved_settings,
-    "buy_price": buy_price,
-    "plan1_return_fee": plan1_return_fee,
-    "plan2_monthly_fee": plan2_monthly_fee,
-    "plan3_eso_keeps_pct": plan3_eso_keeps_pct,
-    "compensation_tariff": compensation_tariff,
-    "declared_direct": locals().get("declared_direct", saved_settings.get("declared_direct", 5875.0)),
-    "declared_total_need": locals().get("declared_total_need", saved_settings.get("declared_total_need", 12837.0)),
-})
 
 # ============================================================
 # PAGALBINĖS FUNKCIJOS
@@ -678,7 +646,7 @@ if data_mode == "Įvesti realius mėnesinius duomenis":
     )
 
     edited_data = st.data_editor(
-        DEFAULT_MONTHLY_DATA,
+        DEFAULT_MONTHLY_DATA.copy(),
         hide_index=True,
         use_container_width=True,
         num_rows="fixed",
