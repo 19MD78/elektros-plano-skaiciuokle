@@ -2,12 +2,33 @@ import json
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import plotly.graph_objects as go
 
 
 
 st.set_page_config(page_title="Saulės elektrinės planų skaičiuoklė", layout="wide")
+
+# Anoniminė statistika (GoatCounter): tik puslapio peržiūra ir vienas įvykis sesijai.
+GC_URL = "https://min19daug78as.goatcounter.com/count"
+
+
+def gc_track(path: str, title: str, event: bool = False) -> None:
+    query = f"p={path}&t={title}" + ("&e=true" if event else "")
+    components.html(
+        f'<script>new Image().src="{GC_URL}?{query}&r="+Math.random();</script>',
+        height=0,
+    )
+
+
+if "gc_pageview" not in st.session_state:
+    st.session_state["gc_pageview"] = True
+    gc_track("/skaiciuokle", "Skaiciuokle")
+elif not st.session_state.get("gc_entered"):
+    # Antras paleidimas sesijoje = naudotojas pakeitė bent vieną įvesties lauką.
+    st.session_state["gc_entered"] = True
+    gc_track("/suvede-duomenis", "Suvede duomenis", event=True)
 
 st.title("☀️ Saulės elektrinės mokėjimo planų skaičiuoklė")
 st.markdown("### Realūs mėnesiniai duomenys + kaupiklis + EV krovimo namuose / viešose stotelėse palyginimas")
